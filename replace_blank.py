@@ -38,7 +38,7 @@ class REP(EXT):
     def find_type(self):
         '''
         '''
-        self.dic_type = {'pdf': '§§', 'djvu': '§§', 'mp4': '%%',
+        self.dic_type = {'pdf': '§§', 'djvu': '§§', 'epub': '§§', 'mp4': '%%',
                          'avi': '%%', 'm4v': '%%', 'mp3': '%%',
                          'txt': ',,', 'jpg': '%'}
         _, ext = ops(self.name)
@@ -75,8 +75,10 @@ class REP(EXT):
         for k in self.dic_type.keys():
             dict_undrsc_type['_.' + k] = '.' + k
 
-        drep = {'%26': '', '_-_': '_', '__': '_', '-_':'_', '_-': '_',
-                'Op.': 'Op', 'No.': 'No', '&':'_and_', 'z-lib.org':''}
+        drep = {'%26': '', '_-_': '_', '__': '_', '-_':'_', '_-': '_', ',.':'',
+                'Op.': 'Op', 'No.': 'No', '&':'_and_', 'z-lib.org':'',
+                '1lib.sk,_z-lib.sk':'', '_z-library.sk':'', 
+                'z-library.sk, 1lib.sk, z-lib.sk':''}
         drep = dict(drep, **dict_undrsc_type)
         for l in drep:
             self.name = self.name.replace(l, drep[l])
@@ -87,6 +89,21 @@ class REP(EXT):
         Replace blanks
         '''
         self.name = self.name.replace(' ', '_')
+        return self
+
+    def tidy(self):
+        '''
+        Final tidy-up of the separators.
+        Must run AFTER rep_blk(): the underscores to collapse here are the ones
+        rep_blk() just made out of blanks, so the patterns of rm_patt() (which
+        runs before) can never see them. That is why removing "(z-lib.org)"
+        used to leave "Un_livre__Auteur____.pdf".
+        '''
+        root, ext = ops(self.name)
+        root = re.sub(r'[-_]*_[-_]*', '_', root)   # any run holding a '_' -> a single '_'
+        root = root.strip('_-')                    # nothing dangling at either end
+        if root:                                   # never end up with just an extension
+            self.name = root + ext
         return self
 
     def rep_dbpts(self):
@@ -140,8 +157,23 @@ class REP(EXT):
     def mv(self):
         '''
         Change from one name to another..
+        Never overwrites: shutil.move() replaces an existing file silently, so two
+        different originals cleaning down to the same name would destroy the first
+        one with no error and no way back. Fall back to _1, _2 ... instead.
         '''
+        if self.name == self.name_orig:            # already clean, nothing to move
+            return self
+        root, ext = ops(self.name)
+        n = 1
+        # The source itself is not a collision: a case-only rename (photo.JPG ->
+        # photo.jpg) looks like one on a case-insensitive filesystem.
+        while os.path.exists(self.name) and not os.path.samefile(self.name, self.name_orig):
+            self.name = f'{root}_{n}{ext}'
+            n += 1
+        if n > 1:
+            print(f'  name taken -> {self.name}')
         sh.move(self.name_orig, self.name)
+        return self
 
 #####
 
@@ -185,7 +217,7 @@ class HANDLE_LINE():
     def extract_date(self, name):
         '''
         '''
-        b = re.search('\d{4}-\d{2}-\d{2}', name)
+        b = re.search(r'\d{4}-\d{2}-\d{2}', name)
         try:
             date = b.group(0)
         except:
@@ -216,7 +248,7 @@ class HANDLE_LINE():
         '''
         name, ext = ops(s)
         try:
-            num = int(re.findall('\d+', name)[0].lstrip('0'))
+            num = int(re.findall(r'\d+', name)[0].lstrip('0'))
             print(num)
         except:
             num = 0
@@ -255,13 +287,13 @@ class CLEAN_AND_CODE_STRAP(HANDLE_LINE, EXT):
         EXT.__init__(self)
         HANDLE_LINE.__init__(self)
 
-        self.dic_prefix = {'pdf': '$pdf', 'djvu': '$pdf', 'mp4': '$vid',
-                           'avi': '$vid', 'm4v': '$vid', 'mp3': '$vid',
-                           'jpg': '$portf'}
+        self.dic_prefix = {'pdf': '$pdf', 'djvu': '$pdf', 'epub': '$pdf',
+                           'mp4': '$vid', 'avi': '$vid', 'm4v': '$vid',
+                           'mp3': '$vid', 'jpg': '$portf'}
         self.dic_score = {'mp3': 0, 'mp4': 0, 'avi': 0, 'm4v': 0, 'pdf': 0,
-                          'djvu': 0, 'jpg': 0, 'txt': 0}
+                          'djvu': 0, 'epub': 0, 'jpg': 0, 'txt': 0}
         self.lext = ['mp3', 'mp4', 'avi', 'm4v',
-                     'pdf', 'djvu', 'jpg', 'txt'] # authorized extensions
+                     'pdf', 'djvu', 'epub', 'jpg', 'txt'] # authorized extensions
 
 
     def clean_names(self, ll, ext, debug=[]):
@@ -276,7 +308,7 @@ class CLEAN_AND_CODE_STRAP(HANDLE_LINE, EXT):
             replace bad ext, remove brackets, remove accents, remove patterns,
              replace blanks, replace double points, change name..
             '''
-            r = REP(f).rm_brk().rm_acc().rm_patt().rep_blk().rep_dbpts().mv()
+            r = REP(f).rm_brk().rm_acc().rm_patt().rep_blk().rep_dbpts().tidy().mv()
 
     def clean_extension(self, fold):
         '''
