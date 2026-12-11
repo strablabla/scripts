@@ -38,8 +38,9 @@ class REP(EXT):
     def find_type(self):
         '''
         '''
-        self.dic_type = {'pdf': '§§', 'djvu': '§§', 'epub': '§§', 'mp4': '%%',
-                         'avi': '%%', 'm4v': '%%', 'mp3': '%%',
+        self.dic_type = {'pdf': '§§', 'djvu': '§§', 'epub': '§§',
+                         'mp4': '%%', 'cbz': '§§',
+                         'avi': '%%', 'm4v': '%%', 'mp3': '%%', 'webm': '%%',
                          'txt': ',,', 'jpg': '%'}
         _, ext = ops(self.name)
         try:
@@ -288,12 +289,13 @@ class CLEAN_AND_CODE_STRAP(HANDLE_LINE, EXT):
         HANDLE_LINE.__init__(self)
 
         self.dic_prefix = {'pdf': '$pdf', 'djvu': '$pdf', 'epub': '$pdf',
-                           'mp4': '$vid', 'avi': '$vid', 'm4v': '$vid',
-                           'mp3': '$vid', 'jpg': '$portf'}
-        self.dic_score = {'mp3': 0, 'mp4': 0, 'avi': 0, 'm4v': 0, 'pdf': 0,
-                          'djvu': 0, 'epub': 0, 'jpg': 0, 'txt': 0}
-        self.lext = ['mp3', 'mp4', 'avi', 'm4v',
-                     'pdf', 'djvu', 'epub', 'jpg', 'txt'] # authorized extensions
+                           'mp4': '$vid', 'avi': '$vid', 'm4v': '$vid', 'webm': '$vid',
+                           'mp3': '$vid', 'jpg': '$portf', 'cbz': 'pdf'}
+        self.dic_score = {'mp3': 0, 'mp4': 0, 'avi': 0, 'm4v': 0, 'webm': 0, 'pdf': 0,
+                          'djvu': 0, 'epub': 0, 'jpg': 0, 'txt': 0, 'cbz':0}
+        self.lext = ['mp3', 'mp4', 'avi', 'm4v', 'webm',
+                     'pdf', 'djvu', 'epub', 'jpg',
+                     'txt', 'cbz'] # authorized extensions
 
 
     def clean_names(self, ll, ext, debug=[]):
