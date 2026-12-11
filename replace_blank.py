@@ -290,7 +290,7 @@ class CLEAN_AND_CODE_STRAP(HANDLE_LINE, EXT):
 
         self.dic_prefix = {'pdf': '$pdf', 'djvu': '$pdf', 'epub': '$pdf',
                            'mp4': '$vid', 'avi': '$vid', 'm4v': '$vid', 'webm': '$vid',
-                           'mp3': '$vid', 'jpg': '$portf', 'cbz': 'pdf'}
+                           'mp3': '$vid', 'jpg': '$portf', 'cbz': '$pdf'}
         self.dic_score = {'mp3': 0, 'mp4': 0, 'avi': 0, 'm4v': 0, 'webm': 0, 'pdf': 0,
                           'djvu': 0, 'epub': 0, 'jpg': 0, 'txt': 0, 'cbz':0}
         self.lext = ['mp3', 'mp4', 'avi', 'm4v', 'webm',
